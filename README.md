@@ -107,7 +107,12 @@ Consecutive gaps alternate $1, \gamma, 1, \gamma, 1, \gamma, 1, \gamma, 1$, so $
 | Bareiss $\det \widetilde{R}(T,24)$ | positive ($95$ digits) | Python exact `ZZ` |
 | Raw SVD at $\gamma$ | $\sigma_1 = 2.3623753 \times 10^8$, $\sigma_{29} = 9.4786482 \times 10^{-3}$, $\sigma_{30} = 7.3109334 \times 10^{-60}$ | `mpmath` 65 digits |
 | Row-normalized SVD at $\gamma$ | $\sigma_{29} = 3.5784479 \times 10^{-10}$, $\sigma_{30} = 2.131829 \times 10^{-67}$ | `mpmath` 65 digits |
-| Lean 4 kernel proof | $21$ theorems, $0$ sorrys, $0$ custom axioms, $0$ warnings | `verify/audit_lean.py` |
+| Lean 4 kernel certificate | $21$ theorems, $0$ sorrys, $0$ custom axioms, $0$ warnings | `verify/audit_lean.py` |
+
+### Scope of Lean 4 Formalization
+
+- **Formally kernel-checked in Lean 4 (`lean/CrespoSantosCounterexample.lean`, zero Mathlib):** defines the 30-edge graph `edges` on `{0, ..., 9}`, exact degree-$`\le 4`$ integer polynomial arithmetic modulo $Q(G)$ (`P5`, `pmulMod`, scaled by $12^4 = 20736$), and the 30-entry integer self-stress `stress`, and proves by `decide`/`omega`: `edges` has 30 distinct valid edges (`edges_length`, `edges_eraseDups_length`, `edges_valid`), contains all 10 boundary edges and all 10 length-2 diagonals (`contains_all_boundary_edges`, `contains_all_length_two_diagonals`), is 3-crossing-free (`no_three_crossing`) and maximal (`maximal_three_crossing_free`); `stress` has 30 nonzero degree-$`\le 4`$ entries with primitive coefficient gcd $1$ (`stress_length`, `stress_entries_nontrivial`, `stress_primitive`) and satisfies $\omega_R(G)^T R(T, p(G)) \equiv 0 \pmod{Q(G)}$ on all 40 columns (`self_stress_orthogonal`, `stress_rank_drop_certificate`, plus the planted-error control `planted_error_detected`); the quintic sign evaluations and Descartes sign pattern (`Q_at_1`, `Q_at_23_neg`, `Q_at_24_pos`, `Q_at_50_pos`, `Q_sign_pattern`); and strict monotonicity / alternating gaps of $t_0(g) < \cdots < t_9(g)$ for every integer $g > 0$ (`t_strictMono`, `t_gaps`).
+- **Proved in prose / verified computationally outside Lean 4:** Lean 4 does **not** construct the real root $\gamma \in (23, 24)$ of $Q(G)$ over $\mathbb{R}$ via the Intermediate Value Theorem, prove irreducibility of $Q$ over $\mathbb{Q}$ (guaranteeing that nonzero degree-$`\le 4`$ stress entries do not vanish at $\gamma$) or the soundness bridge from `pmulMod` to real evaluation of the rigidity matrix $R(T, p(\gamma))$, prove the exact rank $29$ (as opposed to $\le 29$) and circuit property across all three matrices $R, P_4, C_4$, or verify the $30 \times 30$ pinned Bareiss determinants $\det \widetilde{R}(T, 23) < 0 < \det \widetilde{R}(T, 24)$ and pinning determinant $\det B_{\mathrm{pin}}(G) > 0$. Those steps are proved in [`PROOF.md`](PROOF.md) and verified via exact SymPy elimination, Sturm root counting, exact Bareiss determinants, 65-digit `mpmath` SVD, and 7/7 Red-Beam controls in [`verify/verify_crespo.py`](verify/verify_crespo.py).
 
 Exact Bareiss bracket values:
 
@@ -131,13 +136,13 @@ bash verify/replay.sh
 This runs:
 
 1. `python3 verify/verify_crespo.py` — exact Python verifier (about $3.4$ s): $2$-triangulation axioms, quintic and Sturm counts, exact ranks and primitive self-stresses on all three matrices $R, P_4, C_4$, pinning determinant, exact Bareiss IVT determinants, $65$-digit SVD, $7/7$ Red-Beam controls, and entry-by-entry consistency with the Lean stress table.
-2. `lean lean/CrespoSantosCounterexample.lean` and `python3 verify/audit_lean.py lean/CrespoSantosCounterexample.lean --strict-warnings --require-autoimplicit-false` — standalone zero-Mathlib Lean 4.37.1 formalization (compiles in about $4$ s) kernel-verifying the $2$-triangulation, the quintic sign pattern and bracket, strict monotonicity of $t_0,\ldots,t_9$ for all $G > 0$, and the exact $\mathbb{Z}[G]^{30}$ self-stress orthogonality modulo $Q(G)$ on all $40$ columns, plus a planted-error control.
+2. `lean lean/CrespoSantosCounterexample.lean` and `python3 verify/audit_lean.py lean/CrespoSantosCounterexample.lean --strict-warnings --require-autoimplicit-false` — standalone zero-Mathlib Lean 4.37.1 kernel certificate (compiles in about $4$ s) verifying the $2$-triangulation, the quintic sign pattern and bracket, strict monotonicity of $t_0,\ldots,t_9$ for all integer $g > 0$, and the exact $\mathbb{Z}[G]^{30}$ self-stress orthogonality modulo $Q(G)$ on all $40$ columns, plus a planted-error control.
 
 ### Repository layout
 
 - `PROOF.md` — full self-contained proof (both independent proofs, scope statement, exact witness tables, Red-Beam controls, Appendix A with the complete $30$-entry primitive self-stress).
 - `README.md` — this overview.
-- `lean/CrespoSantosCounterexample.lean` — standalone Lean 4 kernel proof.
+- `lean/CrespoSantosCounterexample.lean` — standalone Lean 4 kernel certificate for the $2$-triangulation, quintic bracket, and self-stress.
 - `verify/verify_crespo.py` — exact standalone SymPy/mpmath verifier.
 - `verify/audit_lean.py` — mechanical Lean axiom/warning/anti-vacuity auditor.
 - `verify/replay.sh` — one-command replay.
@@ -147,4 +152,4 @@ This runs:
 
 ### Transparent AI disclosure
 
-Sole human author: **Pranav Bijwe**. The mathematical and computational work was produced with AI collaborators: **Gemini 4 Neon** (orchestration, sign-flip/step-variable counterexample strategy, isolated 5-Gate Blind Skeptical Referee verification, independent zero-field IVT and 65-digit SVD cross-check) and **DeepSeek** (discovery of the $n=10$ $2$-triangulation circuit counterexample and quintic $Q(G)$, exact $\mathbb{Q}(\gamma)$ self-stress verification, standalone Lean 4 formalization, and release packaging).
+Sole human author: **Pranav Bijwe**. The mathematical and computational work was produced with AI collaborators: **Gemini 4 Neon** (orchestration, sign-flip/step-variable counterexample strategy, isolated 5-Gate Blind Skeptical Referee verification, independent zero-field IVT and 65-digit SVD cross-check) and **DeepSeek** (discovery of the $n=10$ $2$-triangulation circuit counterexample and quintic $Q(G)$, exact $\mathbb{Q}(\gamma)$ self-stress verification, standalone Lean 4 kernel certificate, and release packaging).
